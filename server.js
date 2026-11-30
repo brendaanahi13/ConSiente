@@ -57,6 +57,28 @@ if (process.env.VAPID_EMAIL && process.env.VAPID_PUBLIC_KEY && process.env.VAPID
 }
 
 // ==========================================
+// TRABA DE INACTIVIDAD (2 HORAS SIN USO)
+// ==========================================
+const TIEMPO_INACTIVIDAD_MS = 2 * 60 * 60 * 1000; // 2 horas
+const ultimaActividadPorUsuario = new Map();
+
+function registrarActividadUsuario(usuarioId) {
+    if (!usuarioId) return;
+    ultimaActividadPorUsuario.set(String(usuarioId), Date.now());
+}
+
+function limpiarSesionesExpiradas() {
+    const ahora = Date.now();
+    for (const [uid, ultimaMs] of ultimaActividadPorUsuario.entries()) {
+        if (ahora - ultimaMs > TIEMPO_INACTIVIDAD_MS) {
+            ultimaActividadPorUsuario.delete(uid);
+        }
+    }
+}
+
+setInterval(limpiarSesionesExpiradas, 15 * 60 * 1000);
+
+// ==========================================
 // HELPERS DE FECHA Y CÁLCULO DE RACHA
 // ==========================================
 function formatearFechaLocal(dateObj) {
@@ -121,7 +143,7 @@ function calcularRachaConsecutiva(movimientos) {
 }
 
 // ==========================================
-// VERIFICAR TOKEN
+// VERIFICAR TOKEN + TRABA DE 2 HORAS SIN USO
 // ==========================================
 function verificarToken(req, res, next) {
     const bearerHeader = req.headers["authorization"];
@@ -144,10 +166,26 @@ function verificarToken(req, res, next) {
     jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
         if (err) {
             return res.status(401).json({
-                message: "Token inválido"
+                message: err.name === "TokenExpiredError"
+                    ? "Sesión expirada por inactividad de 2 horas"
+                    : "Token inválido",
+                sesionExpirada: true
             });
         }
 
+        const uidKey = String(decoded.id);
+        const ahora = Date.now();
+        const ultimaMs = ultimaActividadPorUsuario.get(uidKey);
+
+        if (ultimaMs && (ahora - ultimaMs) > TIEMPO_INACTIVIDAD_MS) {
+            ultimaActividadPorUsuario.delete(uidKey);
+            return res.status(401).json({
+                message: "Sesión cerrada automáticamente tras 2 horas sin uso",
+                sesionExpirada: true
+            });
+        }
+
+        ultimaActividadPorUsuario.set(uidKey, ahora);
         req.user = decoded;
         next();
     });
@@ -254,8 +292,10 @@ app.post("/login", (req, res) => {
                 const token = jwt.sign(
                     { id: user.id, rol: rolFinal },
                     process.env.JWT_SECRET,
-                    { expiresIn: "24h" }
+                    { expiresIn: "2h" }
                 );
+
+                registrarActividadUsuario(user.id);
 
                 res.status(200).json({
                     message: "Login correcto",
@@ -263,7 +303,8 @@ app.post("/login", (req, res) => {
                     nombre: user.nombre,
                     correo: user.correo,
                     saldo: user.saldo,
-                    rol: rolFinal
+                    rol: rolFinal,
+                    expiraEnMs: TIEMPO_INACTIVIDAD_MS
                 });
             } catch (error) {
                 console.error(error);
@@ -750,10 +791,10 @@ app.delete("/api/cuenta", verificarToken, (req, res) => {
 });
 
 // ==========================================
-// SEMÁFORO FINANCIERO Y GASOLINA (Tiempo real + Respaldo)
+// SEMÁFORO FINANCIERO Y GASOLINA (Tiempo real + Respaldo actualizado)
 // ==========================================
 app.get("/api/gasolina", verificarToken, async (req, res) => {
-    const respaldo = { regular: 23.697, premium: 28.585, diesel: 26.987 };
+    const respaldo = { regular: 23.69, premium: 28.58, diesel: 26.98 };
 
     try {
         const controller = new AbortController();
@@ -792,15 +833,16 @@ app.get("/api/gasolina", verificarToken, async (req, res) => {
 app.get("/api/semaforo-economico", verificarToken, async (req, res) => {
     const inflacionActual = "3.96";
     const salarioMinimoActual = "315.04";
+    const dolarRespaldo = 19.70;
 
     const respaldoEco = {
         success: true,
-        dolar: "20.20",
-        venta: 20.20,
-        compra: 19.60,
-        fix: 20.05,
+        dolar: dolarRespaldo.toFixed(2),
+        venta: dolarRespaldo,
+        compra: 19.45,
+        fix: dolarRespaldo,
         fechaActualizacion: null,
-        gasolina: "23.697",
+        gasolina: "23.69",
         inflacion: inflacionActual,
         salarioMinimo: salarioMinimoActual,
         salario_minimo: salarioMinimoActual
@@ -834,7 +876,7 @@ app.get("/api/semaforo-economico", verificarToken, async (req, res) => {
             compra: data.compra ?? null,
             fix: data.fix ?? null,
             fechaActualizacion: data.fechaActualizacion ?? null,
-            gasolina: "23.697",
+            gasolina: "23.69",
             inflacion: inflacionActual,
             salarioMinimo: salarioMinimoActual,
             salario_minimo: salarioMinimoActual
@@ -873,7 +915,7 @@ app.get("/api/semaforo-economico", verificarToken, async (req, res) => {
             compra: null,
             fix: null,
             fechaActualizacion: new Date().toISOString(),
-            gasolina: "23.697",
+            gasolina: "23.69",
             inflacion: inflacionActual,
             salarioMinimo: salarioMinimoActual,
             salario_minimo: salarioMinimoActual
