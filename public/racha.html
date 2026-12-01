@@ -617,22 +617,6 @@
             }
         }
 
-        function pintarFuegosDesdeHoyHaciaAtras(diasRacha, fechaBase = new Date()) {
-            const cajasDias = document.querySelectorAll("#fuegosRachaHeader .dia-racha-box");
-            cajasDias.forEach(caja => caja.classList.remove("activo"));
-
-            const cantidadAEncender = Math.min(Math.max(0, Number(diasRacha) || 0), cajasDias.length);
-            const diaHoyNum = fechaBase.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
-
-            for (let i = 0; i < cantidadAEncender; i++) {
-                const diaObjetivo = (diaHoyNum - i + 7) % 7;
-                const cajaDia = document.querySelector(`#fuegosRachaHeader .dia-racha-box[data-js-dia="${diaObjetivo}"]`);
-                if (cajaDia) {
-                    cajaDia.classList.add("activo");
-                }
-            }
-        }
-
         document.addEventListener("DOMContentLoaded", () => {
             evaluarVisibilidadBotonAdmin();
 
@@ -702,7 +686,6 @@
             let gastos = [];
             let metas = [];
             let premiosReclamadosServidor = [];
-            let rachaServidor = null;
 
             try {
                 const resPerfil = await fetch(`${API_URL}/api/perfil`, {
@@ -716,9 +699,6 @@
                     evaluarVisibilidadBotonAdmin(perfil.rol);
                     if (perfil.id || perfil.usuario_id) {
                         userId = perfil.id || perfil.usuario_id;
-                    }
-                    if (perfil.racha_dias !== undefined && perfil.racha_dias !== null) {
-                        rachaServidor = Number(perfil.racha_dias);
                     }
                 }
 
@@ -796,12 +776,29 @@
                 }
             }
 
-            let diasRacha = rachaServidor !== null && Number.isFinite(rachaServidor)
-                ? rachaServidor
-                : fechasRachaActiva.size;
+            let diasRacha = fechasRachaActiva.size;
 
             document.getElementById("txtRachaDiasHeader").innerText = diasRacha + (diasRacha === 1 ? " día" : " días");
-            pintarFuegosDesdeHoyHaciaAtras(diasRacha, hoy);
+
+            const cajasDias = document.querySelectorAll("#fuegosRachaHeader .dia-racha-box");
+            cajasDias.forEach(caja => caja.classList.remove("activo"));
+
+            let diaSemanaHoy = hoy.getDay(); 
+            let diasDesdeLunes = (diaSemanaHoy === 0) ? 6 : diaSemanaHoy - 1;
+            let lunesActual = new Date(hoy);
+            lunesActual.setDate(hoy.getDate() - diasDesdeLunes);
+
+            cajasDias.forEach(caja => {
+                const diaBoxNum = Number(caja.getAttribute("data-js-dia")); 
+                let offset = (diaBoxNum === 0) ? 6 : diaBoxNum - 1;
+                let fechaCaja = new Date(lunesActual);
+                fechaCaja.setDate(lunesActual.getDate() + offset);
+                let fechaCajaStr = obtenerFechaLocalStr(fechaCaja);
+
+                if (fechasRachaActiva.has(fechaCajaStr)) {
+                    caja.classList.add("activo");
+                }
+            });
 
             const metasCumplidas = metas.filter(m => Number(m.monto_ahorrado) >= Number(m.monto_target)).length;
             const metasSimultaneas = metas.filter(m => Number(m.monto_ahorrado) < Number(m.monto_target)).length;
