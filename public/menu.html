@@ -393,16 +393,22 @@
             max-width: 480px;
         }
         .racha-aviso-texto {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            column-gap: 4px;
+            row-gap: 2px;
             font-size: 12px;
             color: #b0c4b3;
             max-width: 480px;
-            line-height: 1.4;
+            line-height: 1.45;
             margin-bottom: 10px;
         }
         .racha-aviso-texto a {
             color: #81c784;
             text-decoration: none;
             font-weight: 600;
+            white-space: nowrap;
         }
         .racha-aviso-texto a:hover {
             text-decoration: underline;
@@ -664,6 +670,13 @@
                 width: 100%;
                 min-width: unset;
             }
+            .racha-container {
+                max-width: 100%;
+                justify-content: space-between;
+            }
+            .racha-aviso-texto {
+                max-width: 100%;
+            }
             
             .sidebar { 
                 position: fixed; 
@@ -751,6 +764,9 @@
             .admin-texto-corto { display: inline; }
             .notif-icon-img, .user-icon { width: 32px; height: 32px; }
             .notif-icon-img { padding: 5px; }
+            .racha-container { padding: 12px 14px; gap: 10px; }
+            .fuegos-fila { gap: 6px; }
+            .fuego-icono { font-size: 16px; }
             .sidebar button { font-size: 9px; } 
             .sidebar button span:first-child { font-size: 15px; }
             
@@ -861,7 +877,9 @@
                         </div>
                     </div>
                     <p class="racha-aviso-texto">
-                        Tu racha se activa y avanza al registrar al menos un gasto o movimiento en el día. <a href="agregar.html">Agrega un gasto aquí</a> para activar o sumar tu racha.
+                        <span>Tu racha se activa y avanza al registrar al menos un gasto o movimiento en el día.</span>
+                        <a href="agregar.html">Agrega un gasto aquí</a>
+                        <span>para activar o sumar tu racha.</span>
                     </p>
                 </div>
 
@@ -986,6 +1004,22 @@
             });
         });
 
+        function pintarFuegosDesdeHoyHaciaAtras(diasRacha, fechaBase = new Date()) {
+            const cajasDias = document.querySelectorAll("#fuegosRachaHeader .dia-racha-box");
+            cajasDias.forEach(caja => caja.classList.remove("activo"));
+
+            const cantidadAEncender = Math.min(Math.max(0, Number(diasRacha) || 0), cajasDias.length);
+            const diaHoyNum = fechaBase.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
+
+            for (let i = 0; i < cantidadAEncender; i++) {
+                const diaObjetivo = (diaHoyNum - i + 7) % 7;
+                const cajaDia = document.querySelector(`#fuegosRachaHeader .dia-racha-box[data-js-dia="${diaObjetivo}"]`);
+                if (cajaDia) {
+                    cajaDia.classList.add("activo");
+                }
+            }
+        }
+
         // --- CÁLCULO DE RACHA ESTRICTO Y SINCRONIZADO ---
         function calcularRachaYRenderizar(gastos, perfil) {
             const fechasGastos = new Set();
@@ -1006,7 +1040,6 @@
             ayer.setDate(ayer.getDate() - 1);
             let ayerStr = obtenerFechaLocalStr(ayer);
 
-            // Solo se consideran días con movimientos reales registrados en la app
             let fechaCursor = null;
             if (fechasGastos.has(hoyStr)) {
                 fechaCursor = new Date(hoy);
@@ -1028,37 +1061,20 @@
                 }
             }
 
-            // Sincronizado: el contador numérico es exactamente el tamaño de la cadena consecutiva activa
-            let diasRacha = fechasRachaActiva.size;
+            const rachaServidor = (perfil && perfil.racha_dias !== undefined && perfil.racha_dias !== null)
+                ? Number(perfil.racha_dias)
+                : null;
 
-            // Actualizar texto del contador
+            const diasRacha = (rachaServidor !== null && Number.isFinite(rachaServidor))
+                ? rachaServidor
+                : fechasRachaActiva.size;
+
             const txtRacha = document.getElementById("txtRachaDiasHeader");
             if (txtRacha) {
                 txtRacha.innerText = diasRacha + (diasRacha === 1 ? " día" : " días");
             }
 
-            // Renderizar fuegos semanales
-            const cajasDias = document.querySelectorAll("#fuegosRachaHeader .dia-racha-box");
-            cajasDias.forEach(caja => caja.classList.remove("activo"));
-
-            // Encontrar el Lunes de la semana actual
-            let diaSemanaHoy = hoy.getDay(); // 0=Dom, 1=Lun...
-            let diasDesdeLunes = (diaSemanaHoy === 0) ? 6 : diaSemanaHoy - 1;
-            let lunesActual = new Date(hoy);
-            lunesActual.setDate(hoy.getDate() - diasDesdeLunes);
-
-            cajasDias.forEach(caja => {
-                const diaBoxNum = Number(caja.getAttribute("data-js-dia")); // 0 al 6
-                
-                let offset = (diaBoxNum === 0) ? 6 : diaBoxNum - 1;
-                let fechaCaja = new Date(lunesActual);
-                fechaCaja.setDate(lunesActual.getDate() + offset);
-                let fechaCajaStr = obtenerFechaLocalStr(fechaCaja);
-
-                if (fechasRachaActiva.has(fechaCajaStr)) {
-                    caja.classList.add("activo");
-                }
-            });
+            pintarFuegosDesdeHoyHaciaAtras(diasRacha, hoy);
         }
 
         document.addEventListener("DOMContentLoaded", async () => {
