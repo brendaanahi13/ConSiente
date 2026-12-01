@@ -7,13 +7,17 @@
     <style>
         *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; font-family:"Segoe UI",sans-serif; }
         
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+
         body { 
             background: radial-gradient(circle at 50% 50%, #27312a 0%, #111412 100%); 
             min-height: 100vh; 
             color: #ffffff;
             display: flex;
             flex-direction: column;
-            overflow-x: hidden;
         }
 
         /* NAVBAR */
@@ -72,7 +76,7 @@
         .notif-header { padding: 14px 18px; background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; }
         .notif-header h4 { color: #ffffff; font-size: 14px; margin: 0; font-weight: 700; }
         .notif-header span { color: #81c784; font-size: 11px; cursor: pointer; font-weight: 600; }
-        .notif-list { max-height: 320px; overflow-y: auto; }
+        .notif-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
         .notif-item { padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); display: flex; gap: 12px; align-items: flex-start; cursor: pointer; transition: all 0.2s ease; }
         .notif-item:hover { background: rgba(46, 125, 50, 0.2); }
         .notif-item.unread { background: rgba(129, 199, 132, 0.08); border-left: 3px solid #81c784; }
@@ -96,33 +100,36 @@
         .dropdown.show { display: flex !important; }
 
         /* LAYOUT GENERAL */
-        .main-layout { display: flex; margin-top: 65px; min-height: calc(100vh - 65px); width: 100%; }
+        .main-layout { display: flex; margin-top: 65px; min-height: calc(100vh - 65px); width: 100%; max-width: 100%; }
 
-        /* SIDEBAR */
+        /* SIDEBAR (HOMOLOGADO CON LOS DEMÁS APARTADOS) */
         .sidebar { 
-            width: 260px; 
-            min-width: 260px;
+            width: 280px; 
+            min-width: 280px;
             background: #121212; 
             border-right: 1px solid rgba(129, 199, 132, 0.15); 
-            padding: 20px 14px;
+            padding: 25px 15px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            flex-shrink: 0;
         }
-        .sidebar-menu { display: flex; flex-direction: column; gap: 10px; }
+        .sidebar-menu { 
+            display: flex; 
+            flex-direction: column; 
+        }
         .sidebar button { 
             width: 100%; 
-            padding: 13px 15px; 
-            border: 1px solid rgba(255, 255, 255, 0.04); 
+            padding: 16px; 
+            margin-bottom: 15px; 
+            border: none; 
             border-radius: 12px; 
             background: #1b1b1b; 
             color: #ffffff;
-            font-size: 14px; 
+            font-size: 15px; 
             cursor: pointer; 
             text-align: left; 
-            border-bottom: 1px solid rgba(129, 199, 132, 0.2); 
-            transition: 0.25s ease;
+            border-bottom: 1px solid rgba(130, 199, 132, 0.2); 
+            transition: 0.3s ease;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -130,12 +137,12 @@
         .sidebar button:hover, .sidebar button.btn-active { 
             background: #1c2d20; 
             color: #81c784; 
-            border-color: rgba(129, 199, 132, 0.35);
-            transform: translateX(3px);
+            border-bottom: 1px solid rgba(130, 199, 132, 0.5); 
+            padding-left: 22px;
         }
         .sidebar button.btn-active {
             color: #81c784;
-            font-weight: 600;
+            font-weight: bold;
         }
 
         .label-movil {
@@ -148,7 +155,7 @@
 
         /* CONTENEDOR PRINCIPAL */
         .container { 
-            flex: 1; padding: 30px 35px; display: flex; flex-direction: column; gap: 25px; max-width: 1200px; margin: 0 auto; width: 100%; 
+            flex: 1; padding: 32px; display: flex; flex-direction: column; gap: 25px; max-width: 1200px; margin: 0 auto; width: 100%; min-width: 0;
         }
 
         /* BANNER SUPERIOR UNIFICADO */
@@ -398,7 +405,7 @@
 
         @media (max-width: 900px) {
             .main-layout { flex-direction: column; margin-top: 65px; min-height: auto; }
-            .container { padding: 20px 15px 100px 15px; width: 100%; }
+            .container { padding: 18px 14px 96px 14px; width: 100%; }
             .nook-grid { grid-template-columns: 1fr; }
             .racha-hero-banner { flex-direction: column; gap: 20px; padding: 22px 18px; align-items: stretch; }
             .racha-hero-info { text-align: center; }
@@ -413,16 +420,18 @@
             
             .sidebar { 
                 position: fixed; bottom: 0; top: auto; left: 0; width: 100%; min-width: 100%; height: 72px; 
-                background: rgba(14, 14, 14, 0.97); backdrop-filter: blur(15px); border-top: 1px solid rgba(129, 199, 132, 0.3); 
-                padding: 0; flex-direction: row; justify-content: space-around; align-items: center; z-index: 1000;
+                background: rgba(14, 14, 14, 0.97); backdrop-filter: blur(15px); border-right: none; 
+                border-top: 1px solid rgba(129, 199, 132, 0.3); padding: 0; flex-direction: row; 
+                justify-content: space-around; align-items: center; z-index: 1000;
             }
-            .sidebar-menu { flex-direction: row; width: 100%; height: 100%; justify-content: space-around; align-items: center; gap: 0; }
+            .sidebar-menu { flex-direction: row; width: 100%; height: 100%; justify-content: space-around; align-items: center; }
             .sidebar button { 
-                width: auto; flex: 1; height: 100%; padding: 8px 2px; margin-bottom: 0; border: none; background: transparent; 
-                font-size: 10px; font-weight: 500; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #cccccc;
-                white-space: nowrap;
+                width: auto; flex: 1; height: 100%; padding: 8px 2px; margin-bottom: 0; border: none; 
+                border-radius: 0; background: transparent; font-size: 10px; font-weight: 500; text-align: center; 
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; 
+                white-space: nowrap; color: #cccccc;
             }
-            .sidebar button:hover, .sidebar button.btn-active { transform: none; background: rgba(255, 255, 255, 0.03); color: #81c784; }
+            .sidebar button:hover, .sidebar button.btn-active { background: rgba(255, 255, 255, 0.03); color: #81c784; padding-left: 2px; }
             .sidebar button span:first-child { font-size: 16px; line-height: 1; }
             .label-escritorio { display: none; }
             .label-movil { display: inline; }
@@ -433,14 +442,14 @@
         @media (max-width: 600px) {
             .navbar { padding: 0 10px; }
             .logo { width: 24px; height: 24px; }
-            .titulo { font-size: 16px; }
-            .menu { gap: 8px; }
-            .menu a { font-size: 11px; }
-            .btn-volver-admin-menu { padding: 5px 7px; font-size: 10.5px !important; gap: 3px; }
+            .titulo { font-size: 15px; }
+            .menu { gap: 6px; }
+            .menu a { font-size: 10.5px; }
+            .btn-volver-admin-menu { padding: 5px 7px; font-size: 10px !important; gap: 3px; }
             .admin-texto-largo { display: none; }
             .admin-texto-corto { display: inline; }
-            .notif-icon-img, .user-icon { width: 32px; height: 32px; }
-            .notif-icon-img { padding: 5px; }
+            .notif-icon-img, .user-icon { width: 30px; height: 30px; }
+            .notif-icon-img { padding: 4px; }
             .racha-hero-info h1 { font-size: 20px; }
             .racha-regla-nota { font-size: 12px; }
             .fuegos-fila { gap: 7px; }
@@ -451,8 +460,8 @@
             .notif-dropdown {
                 position: fixed !important;
                 top: 70px !important;
-                left: 15px !important;
-                right: 15px !important;
+                left: 12px !important;
+                right: 12px !important;
                 width: auto !important;
                 max-width: none !important;
             }
