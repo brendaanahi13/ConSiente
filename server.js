@@ -833,7 +833,7 @@ app.get("/api/gasolina", verificarToken, async (req, res) => {
 app.get("/api/semaforo-economico", verificarToken, async (req, res) => {
     const inflacionActual = "3.96";
     const salarioMinimoActual = "315.04";
-    const dolarRespaldo = 19.70;
+    const dolarRespaldo = 19.53;
 
     const respaldoEco = {
         success: true,
